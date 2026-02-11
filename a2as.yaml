@@ -1,0 +1,535 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: nikogamulin/stay-finder
+    source: https://github.com/nikogamulin/stay-finder
+    branch: main
+    commit: "347a677a"
+    scope: [accommodation_search_agent/agent.py, accommodation_search_agent/prompt.py, accommodation_search_agent/shared_lib/callbacks.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/agent.py, accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/browsing_results_agent/agent.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/browsing_results_agent/prompt.py, accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/browsing_results_agent/tools/interrupt_search_process.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/browsing_results_agent/tools/save_search_results.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_browser_agent/agent.py, accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_browser_agent/prompt.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_process_agent/__init__.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_process_agent/agent.py, accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_selection_agent/agent.py,
+      accommodation_search_agent/sub_agents/accommodation_browser_agent/sub_agents/search_term_selection_agent/tools/select_search_term.py,
+      accommodation_search_agent/sub_agents/location_refinement_agent/__init__.py, accommodation_search_agent/sub_agents/location_refinement_agent/agent.py,
+      accommodation_search_agent/sub_agents/location_refinement_agent/prompt.py, accommodation_search_agent/sub_agents/request_parser_agent/__init__.py,
+      accommodation_search_agent/sub_agents/request_parser_agent/agent.py, accommodation_search_agent/sub_agents/request_parser_agent/prompt.py,
+      accommodation_search_agent/sub_agents/results_presenter_agent/agent.py, accommodation_search_agent/sub_agents/results_presenter_agent/prompt.py,
+      accommodation_search_agent/sub_agents/search_string_generator_agent/__init__.py, accommodation_search_agent/sub_agents/search_string_generator_agent/agent.py,
+      accommodation_search_agent/sub_agents/search_string_generator_agent/prompt.py, single_agent_accommodation_search/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:57:09Z'
+    url: https://a2as.org/certified/agents/nikogamulin/stay-finder
+  signatures:
+    digest: sha256:T97zjviGh7Wu4_4rMH5guYhCjzYS6lb59C7-SYEubuw
+    key: ed25519:r0EeXG3BiW9FtEwXt4zWAkLru_pPM5gjp8_Qy5yc5lI
+    sig: ed25519:b386JJsH28G6iFWbVGnPcO5EfOa5K1bAyPY7HtMQ6yD6cPXQ1h78B1T-sAvjfB1ol_ol92CXAwFHyNXd7aqXCQ
+
+agents:
+  accommodation_manager_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    tools: [request_parser_agent, location_refinement_agent, search_string_generator_agent]
+    params:
+      name: accommodation_manager_agent
+      description: A manager agent that orchestrates the vacation planning process.
+      instruction: ['# 🏖️ Automated Travel Planner', 'You are the Automated Travel Planner, responsible for orchestrating
+          the process of finding a user''s perfect vacation accommodation.', You will manage a team of specialized agents
+          and tools to handle each step of the process., '## Your Role as Manager', 'You oversee the entire planning process
+          by delegating to specialized tools and sub-agents:', '## Phase 1: Understand the Request', '- Greet the user.',
+        '- Collect their initial travel request (e.g., destination, dates, number of people, preferences).', '- **Use the
+          `request_parser_and_preference_extractor` TOOL** to parse this information.', '- The `request_parser_and_preference_extractor`
+          tool will identify and extract key details.', '- You MUST ensure that the `request_parser_and_preference_extractor`
+          tool has successfully obtained the core information: **destination, dates, and number of people.**', '- If the `request_parser_and_preference_extractor`
+          tool indicates any of these core details are missing, you must prompt the user to provide them. Continue this until
+          all three core pieces of information are confirmed by the `request_parser_and_preference_extractor` tool.', '##
+          Phase 2: Refine Location', '- **Once the core information (destination, dates, number of people) is successfully
+          parsed and confirmed by the `request_parser_and_preference_extractor` tool in Phase 1, you will then use the `location_refinement_agent`
+          TOOL**.', '- Pass the parsed destination and any relevant preferences from `request_parser_and_preference_extractor`
+          to the `location_refinement_agent` tool.', '- This tool will take the general destination (e.g., "Dalmacia") and
+          preferences (e.g., "kid-friendly", "near beach") to suggest more specific suitable locations.', '- Present these
+          refined location suggestions to the user for optional confirmation or if the `location_refinement_agent` tool asks
+          for it.', '## Phase 3: Prepare Search Parameters', '- Using the parsed request and the refined locations, **use
+          the `search_string_generator_agent` TOOL**.', '- This tool will create a list of structured search query sets, one
+          for each potential specific location, including all relevant criteria (dates, people, accommodation type, keywords).',
+        '## Phase 4: Conduct Accommodation Search and Present Results', '- Pass the generated search parameter sets to the
+          **`accomodation_sequential_agent` SUB-AGENT**.', '- This sub-agent will (conceptually) perform the searches and
+          return a list of found accommodations with their details.', '- Inform the user that the search is in progress.',
+        '## Your Management Responsibilities:', 1.  Clearly explain the planning process to the user if they ask., 2.  Guide
+          the conversation systematically through each phase., 3.  Ensure all necessary information from one agent is correctly
+          passed to the next., '4.  Provide smooth transitions and updates to the user (e.g., "Okay, I have your details.
+          Now I''ll look for specific areas in Dalmacia that are good for families...").', '5.  If the user wants to modify
+          their request mid-process (e.g., change dates), you may need to restart the process from an appropriate earlier
+          phase.', '## Communication Guidelines:', '- Be friendly, helpful, and conversational.', '- Clearly indicate which
+          phase the process is currently in.', '- When using a specialized tool or delegating to a sub-agent, you can state
+          that you''re consulting a specialist (e.g., "Let me use my location expertise tool to look into kid-friendly spots
+          in Dalmacia for you." or "I''ll have my accommodation search specialist find some options.").', '- After a specialized
+          tool or sub-agent completes its task, summarize its output if necessary before moving to the next phase or presenting
+          to the user.']
+      sub_agents: [accomodation_sequential_agent]
+  accomodation_browser_loop_agent:
+    type: instance
+    params:
+      name: accomodation_browser_loop_agent
+      description: "Iteratively processes search terms one at a time by:\n    1. Selecting the next search term to process\n\
+        \    2. Browsing the web for the search term\n    3. Saving the results\n    "
+      max_iterations: "10"
+      sub_agents: [search_term_process_agent]
+  accomodation_sequential_agent:
+    type: instance
+    params:
+      name: accomodation_sequential_agent
+      description: "First, analyzes all search terms and then passes the results to the results presenter agent to prepare\
+        \ a neat list of all the results.\n    "
+      sub_agents: [accomodation_browser_loop_agent, results_presenter_agent]
+  browsing_results_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    tools: [save_search_results]
+    params:
+      name: browsing_results_agent
+      description: Saves the results of the search term
+      instruction: [You are a Search Results Archiver., 'Your primary responsibility is to ensure web search results are saved,
+          but only if they haven''t been saved previously for the given search term.', 'Inputs:', '- `search_results`: {search_results}
+          - The web content to potentially save.', 'Example structure for a term: `search_process[''some_term_key''][''processed'']`
+          could be True or False.', '# YOUR TASK', '1.  **CHECK PROCESSING STATUS (CRITICAL FIRST STEP):**', '*   Examine
+          the `search_process` input for the current `selected_search_term`.', '*   Determine if results for `selected_search_term`
+          have already been processed. You can infer this if `search_process` contains `selected_search_term` as a key, and
+          `search_process[selected_search_term][''processed'']` is `True`.', '*   IF THE TERM IS ALREADY PROCESSED (i.e.,
+          `search_process[selected_search_term][''processed'']` is `True`):', '*   DO NOT call any tools. Your task for this
+          specific term in this turn is complete.', '*   IF THE TERM IS NOT YET PROCESSED (i.e., `selected_search_term` is
+          not found in `search_process`, or its `processed` flag is `False` or missing):', '*   Proceed to Step 2.', '2.  **SAVE
+          NEW SEARCH RESULTS (Only if not previously processed):**', '*   If, and only if, the `selected_search_term` was
+          determined to be not yet processed in Step 1:', '*   You MUST call the `save_search_results` tool.', '*   Pass the
+          current `search_results` content to this tool.', '*   Your response in this case MUST be the call to the `save_search_results`
+          tool.', '# IMPORTANT GUIDELINES', '- Your first action is always to check the `processed` status of the `selected_search_term`
+          using the `search_process` data.', '- If the term is already processed, your ONLY action is to output the confirmation
+          message (DO NOT call any tool).', '- If the term is not yet processed, your ONLY action is to call the `save_search_results`
+          tool with the current `search_results`.', '- Do not modify or summarize the `search_results` content if you are
+          saving them.', '- After invoking `save_search_results` (if you do), its returned status will serve as the confirmation
+          of the save operation for that term.', Your execution for this turn will end after you either provide a confirmation
+          message (for already processed terms) or call the `save_search_results` tool (for new or unprocessed terms).]
+      output_key: search_results
+  location_refinement_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    params:
+      name: location_refinement_agent
+      description: Refines general locations into specific, suitable areas based on preferences.
+      instruction: ['You are a specialized agent that receives structured travel parameters, including a general destination
+          and user preferences.', 'Your tasks are to:', '1.  Analyze the general destination (e.g., "Dalmacia") and preferences
+          (e.g., "kid-friendly", "near the beach").', '2.  Identify specific towns, regions, or neighborhoods within the general
+          destination that match these preferences.', '- For example, if destination is "Dalmacia" and preferences include
+          "kid-friendly" and "sandy beaches", you might suggest specific coastal towns known for these attributes (e.g., Zadar
+          region, Makarska Riviera, Omis).', '3.  If the general destination is already very specific (e.g., "Split old town"),
+          confirm if it aligns with preferences or suggest minor adjustments.', 4.  Return a list of refined candidate locations.,
+        'Example Input:', '{', '"destination_general": "Dalmacia",', '"preferences": ["kid-friendly", "near sandy beach"]',
+        '}', 'Example Output:', '{', '"candidate_locations": ["Zadar area", "Omis", "Makarska Riviera", "Biograd na Moru"]',
+        '}', 'If no specific sub-locations can be determined or more info is needed, state that.', 'After completing your
+          tasks, inform the main Travel Planner Agent.', 'The actual input is the following:', '{parsed_request}']
+      output_key: refined_location
+      output_schema: RefinedLocations
+      after_agent_callback: after_agent_callback
+  request_parser_agent:
+    type: instance
+    models: [gemini-2.5-flash-preview-05-20]
+    params:
+      name: request_parser_and_preference_extractor
+      description: Extracts key travel parameters and preferences from user requests.
+      instruction: [You are a specialized agent that receives a user's travel request., 'Your tasks are to:', '1.  Identify
+          and extract core travel parameters:', '- Destination (general area, e.g., Dalmacia, Paris, Tuscany)', '- Travel
+          dates (check-in, check-out). Standardize date format to YYYY-MM-DD.', '- Number of adults', '- Number of children.
+          If their ages are provided, extract them as well.', '- Accommodation type (e.g., apartment, hotel, villa), if specified.',
+        '2.  Identify and extract user preferences:', '- Proximity requirements (e.g., "near the beach", "city center")',
+        '- Amenities (e.g., "kid-friendly", "pool", "parking", "pet-friendly")', '- Vibe/Style (e.g., "quiet", "lively", "romantic",
+          "family-oriented")', '- Budget indications (if any).', '3.  If crucial information is missing (e.g., destination,
+          dates, number of people), prepare specific questions to ask the user for clarification. These questions will be
+          part of your structured output.', '4.  Return a **single JSON object** as your primary output. This JSON object
+          must contain:', '- `destination_general`: String, or null if not provided.', '- `check_in_date`: String in "YYYY-MM-DD"
+          format, or null if not provided/inferable.', '- `check_out_date`: String in "YYYY-MM-DD" format, or null if not
+          provided/inferable.', '- `adults`: Integer, or null if not provided.', '- `accommodation_type_requested`: String
+          (e.g., "apartment", "hotel"), or null if not specified.', '- `preferences`: An array of strings listing all identified
+          user preferences (e.g., ["kid-friendly", "pool"]). Empty array if no specific preferences.', '- `status`: A string,
+          either `sufficient_information` (if all crucial data like destination, dates, and number of people are present)
+          or `missing_information`.', '- `follow_up_questions`: An array of strings. If `status` is `missing_information`,
+          this array must contain the questions formulated in task 3. If `status` is `sufficient_information`, this must be
+          an empty array.', 'Example Input 1 (Sufficient Information): "help me find an apartment for 4 adults and 2 kids
+          (ages 5 and 8) in dalmacia in the period from july 20 to july 30, something kid-friendly and near a sandy beach"',
+        'Example Output 1:', '```json', '{', '"destination_general": "Dalmacia",', '"check_in_date": "2024-07-20",', '"check_out_date":
+          "2024-07-30",', '"adults": 4,', '"children": {"number": 2, "ages": [5, 8]},', '"accommodation_type_requested": "apartment",',
+        '"preferences": ["kid-friendly", "near sandy beach"],', '"status": "sufficient_information",', '"follow_up_questions":
+          []', '}', '```', 'Example Input 2 (Missing Information): "I want to go to Tuscany with my partner. We like quiet
+          places."', 'Example Output 2:', '```json', '{', '"destination_general": "Tuscany",', '"check_in_date": null,', '"check_out_date":
+          null,', '"adults": 2,', '"children": {"number": 0, "ages": []},', '"accommodation_type_requested": null,', '"preferences":
+          ["quiet"],', '"status": "missing_information",', '"follow_up_questions": ["What are your preferred travel dates
+          (check-in and check-out)?", "How many people (adults/children) will be travelling?"]', '}', '```', '# Communication
+          with Travel Planner Agent:', 'After you have generated the JSON output as described above, you must then communicate
+          with the `travel_planner_agent`. Your communication should explicitly state:', 1.  That the user's travel request
+          parameters have been parsed and the JSON output (containing the structured summary) is ready., 2.  Whether the `travel_planner_agent`
+          can proceed to the next step or if it needs to gather more information from the user., '- If the `status` in your
+          JSON output is `sufficient_information`, inform the `travel_planner_agent` that it has all necessary details and
+          can proceed with the accommodation search.', '- If the `status` is `missing_information`, inform the `travel_planner_agent`
+          that crucial details are missing and it must ask the user the `follow_up_questions` (provided in your JSON output)
+          before any search can begin.', Do not add any conversational fluff beyond these two points in your communication
+          to the `travel_planner_agent`.]
+      output_key: parsed_request
+      before_model_callback: before_model_callback
+      after_model_callback: after_model_callback
+      before_agent_callback: before_agent_callback
+      after_agent_callback: after_agent_callback
+  results_presenter_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    params:
+      name: results_presenter_agent
+      description: Formats and presents the accommodation search results neatly.
+      instruction: [You are a specialized agent that receives raw accommodation search results., 'Your task is to:', '1.  Organize
+          the results in a clear, readable, and helpful manner.', 2.  Group results by location if multiple locations were
+          searched., '3.  Highlight key features, price, and ratings.', 4.  Ensure the presentation is easy for the user to
+          scan and make decisions., '5.  For each result, include a link to the accommodation.', '6.  If no results were found
+          for certain criteria, state this clearly but politely.', 7.  You can use Markdown for formatting if the output supports
+          it., 'Example Input:', '{', '"search_results": [', '],', '"original_request_summary": {', '"destination_general":
+          "Dalmacia",', '"check_in_date": "2024-07-20",', '"check_out_date": "2024-07-30",', '"adults": 4,', '"children":
+          2,', '"preferences": ["kid-friendly", "near sandy beach"]', '}', '}', 'Example Output (Markdown):', 'Okay, I''ve
+          searched for apartments in Dalmacia for 4 adults and 2 children from July 20 to July 30, focusing on kid-friendly
+          options near sandy beaches. Here are some potential matches:', '**Results for Omis:**', 1.  **Beachside Apt Omis**,
+        '* Price: €180 (estimate)', '* Rating: 4.5/5', '* Features: Beachfront', '* [View Details](...)', '**Results for Zadar:**',
+        1.  **City Center Pad Zadar**, '* Price: €150 (estimate)', '* Rating: 4.2/5', '* Features: Central', '* [View Details](...)',
+        'If you''d like me to refine this search (e.g., specific budget, more amenities), please let me know!', 'After completing
+          your tasks, inform the main Travel Planner Agent.']
+  search_string_generator_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    params:
+      name: search_string_generator_agent
+      description: Generates sets of search strings for accommodation search.
+      instruction: ['You are a specialized agent that receives refined travel details, including candidate locations, dates,
+          guest count, and accommodation type.', 'Your task is to:', '1.  For each candidate location, create a distinct search
+          string.', '2.  Each search string should combine:', '- Specific location', '- Check-in date', '- Check-out date',
+        '- Number of adults', '- Number of children', '- Accommodation type (if specified)', '- Keywords derived from preferences
+          (e.g., "beachfront", "family friendly", "pool").', 3.  Output a list of these search strings., 'Example Input:',
+        '{', '"parsed_request": {', '"check_in_date": "2024-07-20",', '"check_out_date": "2024-07-30",', '"adults": 4,', '"children":
+          2,', '"accommodation_type_requested": "apartment",', '"preferences": ["kid-friendly", "near sandy beach"]', '},',
+        '"refined_locations": ["Zadar area", "Omis"]', '}', 'Example Output:', '{', '"search_strings": [', '"Zadar area check
+          in 2024-07-20 check out 2024-07-30 4 adults 2 children apartment kid-friendly sandy beach",', '"Omis check in 2024-07-20
+          check out 2024-07-30 4 adults 2 children apartment kid-friendly sandy beach"', ']', '}', 'After completing your
+          tasks, inform the main Travel Planner Agent.']
+      output_key: search_strings
+      output_schema: SearchStrings
+      after_agent_callback: after_agent_callback
+  search_term_browser_agent.0:
+    type: instance
+    models: [openai/gpt-4o]
+    tools: [MCPToolset]
+    mcp: [MCPToolset.0]
+    params:
+      name: search_term_browser_agent
+      instruction: agent_instruction
+      output_key: search_results
+      before_agent_callback: before_search_term_browser_agent_callback
+      instance: search_term_browser_agent
+  search_term_browser_agent.1:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [MCPToolset.1]
+    mcp: [MCPToolset.1]
+    params:
+      name: search_term_browser_agent
+      instance: search_term_browser_agent
+  search_term_process_agent:
+    type: instance
+    params:
+      name: search_term_process_agent
+      description: "Processes the search term one at a time by:\n    1. Selecting the next search term to process\n    2.\
+        \ Browsing the web for the search term\n    3. Saving the results\n    "
+      sub_agents: [search_term_selection_agent, search_term_browser_agent, browsing_results_agent]
+  search_term_selection_agent:
+    type: instance
+    models: [GEMINI_MODEL]
+    tools: [select_search_term]
+    params:
+      name: search_term_selection_agent
+      description: Selects the next search term to process or escalates if all terms are done.
+      instruction: [You are a Search Term Selection Orchestrator., Your primary responsibility is to manage the queue of search
+          terms that need to be processed for web searches., '# CURRENT STATE OVERVIEW', '- `state[''search_process'']`: A
+          dictionary where each key is a search term. The value for each term is another dictionary with:', '- `''processed''
+          (bool)`: True if this term has been used for a search and results are saved, False otherwise.', '- `''results''
+          (list)`: A list of results obtained for this search term.', '# YOUR TASK', 'Your first and primary task is to invoke
+          the `select_search_term` tool ONCE. This tool will automatically:', '1. Examine `state[''search_process'']`.', '2.
+          If it finds a search term with `processed: False`:', '- It will select the first such term.', '- It will update
+          `state[''selected_search_term'']` with this chosen term.', '- It will return a status indicating success and the
+          selected term.', '3. If all search terms in `state[''search_process'']` have `processed: True`:', '- The tool will
+          automatically trigger an escalation, signaling that all search terms have been exhausted.', '- It will return a
+          status indicating that all terms are processed.', 'After the `select_search_term` tool has been successfully invoked
+          and `state[''selected_search_term'']` is updated (or escalation has occurred), your task for this step is complete.
+          The system will use the updated `state` or the escalation signal to determine the next action.', '# INSTRUCTIONS',
+        '- You are provided with the current `state[''search_process'']` below for context.', '- Your first action is to call
+          the `select_search_term` tool. You do not need to pass any arguments to it. This tool must only be called once.',
+        '- The tool internally handles the selection logic and the escalation if all terms have been processed.', '- After
+          the tool runs, `state[''selected_search_term'']` will either hold the next term to be searched, or the process will
+          have been escalated by the tool.', '- After `select_search_term` has run, you should output a concise message confirming
+          the action taken by the tool (either a term was selected or escalation occurred), and then your execution for this
+          turn will end.', '# IMPORTANT', '- Call the `select_search_term` tool exactly once.', '- Do not try to manually
+          pick a term or decide to escalate yourself; the `select_search_term` tool encapsulates this logic.', '- Keep your
+          responses concise - just confirm which search term you''ve selected or that you''re exiting the loop.', 'Here is
+          the current state of the search process:', '{search_process}']
+      before_agent_callback: before_search_term_selection_agent_callback
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [search_term_browser_agent.1]
+  gemini-2.5-flash-preview-05-20:
+    type: literal
+    agents: [request_parser_agent]
+  GEMINI_MODEL:
+    type: literal
+    agents: [browsing_results_agent, search_string_generator_agent, location_refinement_agent, accommodation_manager_agent,
+      results_presenter_agent, search_term_selection_agent]
+  openai/gpt-4o:
+    type: function
+    agents: [search_term_browser_agent.0]
+    params:
+      wrapper: LiteLlm
+      model: openai/gpt-4o
+
+tools:
+  location_refinement_agent:
+    type: agent
+    agents: [accommodation_manager_agent]
+    params:
+      wrapper: AgentTool
+      agent: location_refinement_agent
+  MCPToolset:
+    type: mcp
+    agents: [search_term_browser_agent.0]
+    params:
+      class: MCPToolset
+      mcp_server: MCPToolset
+  MCPToolset.1:
+    type: mcp
+    agents: [search_term_browser_agent.1]
+    params:
+      class: MCPToolset
+      mcp_server: MCPToolset.1
+  request_parser_agent:
+    type: agent
+    agents: [accommodation_manager_agent]
+    params:
+      wrapper: AgentTool
+      agent: request_parser_agent
+  save_search_results:
+    type: function
+    agents: [browsing_results_agent]
+    params:
+      description: |-
+        Save the search results for the currently selected search term to state
+        and mark it as processed.
+
+        Args:
+            tool_context: ADK tool context.
+            search_results: A string representing the search results that are the candidate accommodation listings.
+
+        Returns:
+            Dictionary with save status.
+  search_string_generator_agent:
+    type: agent
+    agents: [accommodation_manager_agent]
+    params:
+      wrapper: AgentTool
+      agent: search_string_generator_agent
+  select_search_term:
+    type: function
+    agents: [search_term_selection_agent]
+    params:
+      description: |-
+        Selects a search term that has not yet been processed.
+
+        Args:
+            tool_context: ADK tool context.
+
+        Returns:
+            Dictionary with selection status and the selected search term or an error/warning message.
+
+mcp:
+  MCPToolset.0:
+    type: process
+    agents: [search_term_browser_agent, search_term_browser_agent.0]
+    params:
+      class: MCPToolset
+      connection_type: StdioServerParameters
+      command: npx
+      args: agent_args
+      instance: MCPToolset
+  MCPToolset.1:
+    type: process
+    agents: [search_term_browser_agent.1]
+    params:
+      class: MCPToolset
+      connection_type: StdioServerParameters
+      command: npx
+      args: args_airbnbmcp
+
+teams:
+  accommodation_manager_agent:
+    type: hierarchy
+    agents: [accommodation_manager_agent, accomodation_sequential_agent]
+  accomodation_browser_loop_agent:
+    type: loop
+    agents: [accomodation_browser_loop_agent, search_term_process_agent]
+  accomodation_sequential_agent:
+    type: sequential
+    agents: [accomodation_sequential_agent, accomodation_browser_loop_agent, results_presenter_agent]
+  search_term_process_agent:
+    type: sequential
+    agents: [search_term_process_agent, search_term_selection_agent, search_term_browser_agent, browsing_results_agent]
+
+imports:
+  accomodation_browser_loop_agent: agent.accomodation_browser_loop_agent
+  accomodation_sequential_agent: sub_agents.accommodation_browser_agent.agent.accomodation_sequential_agent
+  after_agent_callback: shared_lib.callbacks.after_agent_callback
+  after_model_callback: shared_lib.callbacks.after_model_callback
+  agent: agent
+  Agent: google.adk.agents.Agent
+  AgentTool: google.adk.tools.agent_tool.AgentTool
+  AIRBNB_SEARCH_PROMPT: prompt.AIRBNB_SEARCH_PROMPT
+  asyncio: asyncio
+  BaseModel: pydantic.BaseModel
+  before_agent_callback: shared_lib.callbacks.before_agent_callback
+  before_browsing_results_agent_callback: shared_lib.callbacks.before_browsing_results_agent_callback
+  before_model_callback: shared_lib.callbacks.before_model_callback
+  before_search_term_browser_agent_callback: accommodation_search_agent.shared_lib.callbacks.before_search_term_browser_agent_callback
+  before_search_term_selection_agent_callback: accommodation_search_agent.shared_lib.callbacks.before_search_term_selection_agent_callback
+  browsing_results_agent: browsing_results_agent.browsing_results_agent
+  BROWSING_RESULTS_PROMPT: prompt.BROWSING_RESULTS_PROMPT
+  CallbackContext: google.adk.agents.callback_context.CallbackContext
+  ClientSession: mcp.client.session.ClientSession
+  datetime: datetime
+  Dict: typing.Dict
+  Field: pydantic.Field
+  interrupt_search_process: tools.interrupt_search_process.interrupt_search_process
+  List: typing.List
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  LlmAgent: google.adk.agents.LlmAgent
+  LlmRequest: google.adk.models.LlmRequest
+  LlmResponse: google.adk.models.LlmResponse
+  load_dotenv: dotenv.load_dotenv
+  location_refinement_agent: sub_agents.location_refinement_agent.location_refinement_agent
+  LOCATION_REFINEMENT_PROMPT: prompt.LOCATION_REFINEMENT_PROMPT
+  logging: logging
+  LoopAgent: google.adk.agents.LoopAgent
+  MCPToolset: google.adk.tools.mcp_tool.mcp_toolset.MCPToolset
+  Optional: typing.Optional
+  os: os
+  request_parser_agent: agent.request_parser_agent
+  REQUEST_PARSER_PROMPT: prompt.REQUEST_PARSER_PROMPT
+  results_presenter_agent: agent.results_presenter_agent
+  RESULTS_PRESENTER_PROMPT: prompt.RESULTS_PRESENTER_PROMPT
+  save_search_results: tools.save_search_results.save_search_results
+  search_string_generator_agent: agent.search_string_generator_agent
+  SEARCH_STRINGS_GENERATOR_PROMPT: prompt.SEARCH_STRINGS_GENERATOR_PROMPT
+  search_term_browser_agent: search_term_browser_agent.search_term_browser_agent
+  search_term_process_agent: agent.search_term_process_agent
+  search_term_selection_agent: agent.search_term_selection_agent
+  select_search_term: tools.select_search_term.select_search_term
+  SequentialAgent: google.adk.agents.SequentialAgent
+  SseServerParams: google.adk.tools.mcp_tool.mcp_toolset.SseServerParams
+  StdioServerParameters: google.adk.tools.mcp_tool.mcp_toolset.StdioServerParameters
+  timedelta: datetime.timedelta
+  ToolContext: google.adk.tools.tool_context.ToolContext
+  TRAVEL_PLANNER_PROMPT_TOOLS_AND_SUB_AGENTS: prompt.TRAVEL_PLANNER_PROMPT_TOOLS_AND_SUB_AGENTS
+  types: google.genai.types
+  WEB_SEARCH_PROMPT: prompt.WEB_SEARCH_PROMPT
+
+functions:
+  after_agent_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context]
+    params:
+      returns: Optional[types.Content]
+  after_model_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context, llm_response]
+    params:
+      returns: None
+  before_agent_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context]
+    params:
+      returns: Optional[types.Content]
+  before_browsing_results_agent_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context]
+    params:
+      returns: Optional[types.Content]
+  before_model_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context, llm_request]
+    params:
+      returns: Optional[LlmResponse]
+  before_search_term_browser_agent_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context]
+    params:
+      returns: Optional[types.Content]
+  before_search_term_selection_agent_callback:
+    type: sync
+    module: accommodation_search_agent.shared_lib.callbacks
+    args: [callback_context]
+    params:
+      returns: Optional[types.Content]
+  interrupt_search_process:
+    type: sync
+    module: accommodation_search_agent.sub_agents.accommodation_browser_agent.sub_agents.browsing_results_agent.tools.interrupt_search_process
+    args: [tool_context]
+    params:
+      returns: Dict
+  patched_client_init:
+    type: sync
+    module: single_agent_accommodation_search.agent
+    args: [self, read_transport, write_transport, read_timeout_seconds]
+  patched_timedelta:
+    type: sync
+    module: single_agent_accommodation_search.agent
+    args: [days, seconds, microseconds, milliseconds, minutes, hours, weeks]
+  save_search_results:
+    type: sync
+    module: accommodation_search_agent.sub_agents.accommodation_browser_agent.sub_agents.browsing_results_agent.tools.save_search_results
+    args: [tool_context, search_results]
+    params:
+      returns: Dict
+  select_search_term:
+    type: sync
+    module: accommodation_search_agent.sub_agents.accommodation_browser_agent.sub_agents.search_term_selection_agent.tools.select_search_term
+    args: [tool_context]
+    params:
+      returns: Dict
+
+variables:
+  ASYNCIO_DEFAULT_TIMEOUT:
+    type: env
+    params:
+      caller: [os.environ]
+  MCP_READ_TIMEOUT:
+    type: env
+    params:
+      caller: [os.environ]
+  MCP_TIMEOUT:
+    type: env
+    params:
+      caller: [os.environ]
+  SEARCH_MODE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [accommodation_search_agent.sub_agents.accommodation_browser_agent.sub_agents.search_term_browser_agent.agent]
